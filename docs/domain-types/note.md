@@ -241,7 +241,8 @@ export interface PushNotesUseCase {
 ```typescript
 export interface SyncNotesInput {
   userId: string;
-  commits: GitHubCommit[];
+  owner: string;
+  repo: string;
 }
 
 export interface SyncNotesUseCase {
@@ -285,6 +286,19 @@ export interface GetNoteInput {
 
 export interface GetNoteUseCase {
   execute(input: GetNoteInput): Promise<Result<Note, NoteError>>;
+}
+```
+
+#### ノートを削除する
+
+```typescript
+export interface DeleteNoteInput {
+  userId: string;
+  noteId: string;
+}
+
+export interface DeleteNoteUseCase {
+  execute(input: DeleteNoteInput): Promise<Result<void, NoteError>>;
 }
 ```
 
