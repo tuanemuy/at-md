@@ -1,4 +1,5 @@
 import { Marked, Renderer, type Tokens } from "marked";
+import xss, { escapeAttrValue } from "xss";
 
 export async function mdToHtml(markdown: string) {
   const renderer = new Renderer();
@@ -13,4 +14,14 @@ export async function mdToHtml(markdown: string) {
     },
   });
   return marked.parse(markdown);
+}
+
+export function sanitizeHtml(html: string) {
+  return xss(html, {
+    onIgnoreTagAttr: (_tag, name, value) => {
+      if (name === "class") {
+        return `${name}="${escapeAttrValue(value)}"`;
+      }
+    },
+  });
 }
