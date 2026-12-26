@@ -8,19 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Link, Loader2, PlugZap } from "lucide-react";
 
 type Props = {
-  userId: string;
   owner: string;
   repo: string;
   disabled?: boolean;
 };
 
-export function AddBook({ userId, owner, repo, disabled }: Props) {
+export function AddBook({ owner, repo, disabled }: Props) {
   const [isPending, startTransition] = useTransition();
 
   const handleClick = () => {
     startTransition(async () => {
       const loading = toast.loading("Loading...");
-      const result = await addBook({ userId, owner, repo });
+      const result = await addBook({ owner, repo });
       toast.dismiss(loading);
 
       if (!result) {
