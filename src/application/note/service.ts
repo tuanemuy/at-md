@@ -12,10 +12,12 @@ import { parseMarkdown } from "@/domain/note/services/parse-markdown";
 import {
   ApplicationServiceError,
   ApplicationServiceErrorCode,
+  RepositoryError,
+  RepositoryErrorCode,
 } from "@/domain/types/error";
 import type { PaginationParams } from "@/domain/types/pagination";
 import { logger } from "@/lib/logger";
-import { ResultAsync, okAsync } from "neverthrow";
+import { ResultAsync, errAsync, okAsync } from "neverthrow";
 import type { AddBookInput, NoteUsecase, SearchNotesInput } from "./usecase";
 
 export class NoteService implements NoteUsecase {
@@ -385,7 +387,11 @@ export class NoteService implements NoteUsecase {
       .andThen((connection) =>
         this.bookRepository
           .findByOwnerAndRepo(input.owner, input.repo)
-          .map((book) => ({ book, connection })),
+          .andThen((book) =>
+            book.userId === input.userId
+              ? okAsync({ book, connection })
+              : errAsync(new Error("Not the owner of the book")),
+          ),
       )
       .andThen(({ book, connection }) =>
         this.githubContentProvider
@@ -570,10 +576,22 @@ export class NoteService implements NoteUsecase {
   }
 
   deleteNote(input: {
+    userId: string;
     noteId: string;
   }) {
     return this.noteRepository
-      .delete(input.noteId)
+      .findById(input.noteId)
+      .andThen((note) =>
+        note.userId === input.userId
+          ? this.noteRepository.delete(note.id)
+          : errAsync(new Error("Not the owner of the note")),
+      )
+      .orElse((error) =>
+        error instanceof RepositoryError &&
+        error.code === RepositoryErrorCode.NOT_FOUND
+          ? okAsync(undefined)
+          : errAsync(error),
+      )
       .mapErr(
         (error) =>
           new ApplicationServiceError(

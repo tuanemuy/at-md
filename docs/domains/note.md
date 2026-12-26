@@ -126,9 +126,9 @@
 
 - 実装: [SyncNotesUseCase](../domain-types/note.md#ノートを同期する)
 - 入力: [SyncNotesInput](../domain-types/note.md#ノートを同期する)
-  - userId, commits
+  - userId, owner, repo
 - 出力: Result<Note[], NoteError>
-- 処理: GitHubからすべてのファイルを取得し、パースしてデータベースに保存
+- 処理: GitHubからすべてのファイルを取得し、パースしてデータベースに保存。他のユーザーのブックはエラーにする
 
 #### ノート一覧を取得する
 
@@ -153,6 +153,14 @@
   - noteId
 - 出力: Result<Note, NoteError>
 - 処理: ノート情報を取得
+
+#### ノートを削除する
+
+- 実装: [DeleteNoteUseCase](../domain-types/note.md#ノートを削除する)
+- 入力: [DeleteNoteInput](../domain-types/note.md#ノートを削除する)
+  - userId, noteId
+- 出力: Result<void, NoteError>
+- 処理: ノートを削除。他のユーザーのノートはエラーにし、すでにないノートは成功とする
 
 #### タグ一覧を取得する
 

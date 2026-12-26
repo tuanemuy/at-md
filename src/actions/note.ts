@@ -14,7 +14,6 @@ import { cache } from "react";
 import { container } from "./container";
 
 export async function searchRepositories(
-  userId: string,
   query: string,
   owner: {
     type: "user" | "org";
@@ -22,14 +21,31 @@ export async function searchRepositories(
   },
   pagination: PaginationParams,
 ) {
+  const session = await auth();
+
+  if (!session) {
+    return { repositories: [], count: 0 };
+  }
+
   return container.noteService.searchRepositories
-    .bind(container.noteService)({ userId, query, owner, pagination })
+    .bind(container.noteService)({
+      userId: session.user.id,
+      query,
+      owner,
+      pagination,
+    })
     .unwrapOr({ repositories: [], count: 0 });
 }
 
-export async function addBook(input: AddBookInput) {
+export async function addBook({ owner, repo }: Omit<AddBookInput, "userId">) {
+  const session = await auth();
+
+  if (!session) {
+    return false;
+  }
+
   return await container.noteService.addBook
-    .bind(container.noteService)(input)
+    .bind(container.noteService)({ userId: session.user.id, owner, repo })
     .match(
       () => {
         revalidatePath("/[handle]/[owner]/[repo]", "page");
@@ -145,6 +161,7 @@ export async function deleteNote(noteId: string, redirectPath?: string) {
 
   const result = await container.noteService.deleteNote
     .bind(container.noteService)({
+      userId: session.user.id,
       noteId,
     })
     .match(

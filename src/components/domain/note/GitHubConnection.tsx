@@ -23,8 +23,8 @@ export async function GitHubConnection() {
     return null;
   }
 
-  const connectionResult = await getGitHubConnection(session.user.id);
-  const installationsResult = await listGitHubInstallations(session.user.id);
+  const connectionResult = await getGitHubConnection();
+  const installationsResult = await listGitHubInstallations();
   const books = await listBooks(session.user.id);
 
   const installed =
@@ -53,7 +53,6 @@ export async function GitHubConnection() {
       {installed && !connected && <ConnectToGitHub />}
 
       <Repositories
-        userId={session.user.id}
         owners={installationsResult.installations.map((installation) => ({
           type: installation.account.type === "Organization" ? "org" : "user",
           name: installation.account.login,

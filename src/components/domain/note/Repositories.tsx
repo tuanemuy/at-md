@@ -19,7 +19,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AddBook } from "./AddBook";
 
 type Props = {
-  userId: string;
   owners: Owner[];
   usedRepositories: string[];
 };
@@ -31,7 +30,7 @@ export type Owner = {
 
 const limit = 5;
 
-export function Repositories({ userId, owners, usedRepositories }: Props) {
+export function Repositories({ owners, usedRepositories }: Props) {
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
   const [queryInput, setQueryInput] = useState("");
@@ -43,27 +42,19 @@ export function Repositories({ userId, owners, usedRepositories }: Props) {
 
   const [isPending, startTransition] = useTransition();
 
-  const fetch = useCallback(
-    (query: string, page: number, owner: Owner) => {
-      startTransition(async () => {
-        const { repositories, count } = await searchRepositories(
-          userId,
-          query,
-          owner,
-          {
-            order: query ? "asc" : "desc",
-            orderBy: query ? "best match" : "updated",
-            limit,
-            page,
-          },
-        );
-
-        setCount(count);
-        setRepositories(repositories);
+  const fetch = useCallback((query: string, page: number, owner: Owner) => {
+    startTransition(async () => {
+      const { repositories, count } = await searchRepositories(query, owner, {
+        order: query ? "asc" : "desc",
+        orderBy: query ? "best match" : "updated",
+        limit,
+        page,
       });
-    },
-    [userId],
-  );
+
+      setCount(count);
+      setRepositories(repositories);
+    });
+  }, []);
 
   useEffect(() => {
     if (owner) {
@@ -119,7 +110,6 @@ export function Repositories({ userId, owners, usedRepositories }: Props) {
             >
               {repository.name}
               <AddBook
-                userId={userId}
                 owner={repository.owner}
                 repo={repository.name}
                 disabled={usedRepositories.includes(

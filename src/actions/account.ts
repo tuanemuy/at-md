@@ -115,17 +115,29 @@ export async function startGitHubAppsInstallation() {
 }
 
 export const getGitHubConnection = cache(_getGitHubConnection);
-async function _getGitHubConnection(userId: string) {
+async function _getGitHubConnection() {
+  const session = await auth();
+
+  if (!session) {
+    return { success: false, connection: null };
+  }
+
   return container.accountService.getGitHubConnection
-    .bind(container.accountService)({ userId })
+    .bind(container.accountService)({ userId: session.user.id })
     .map((connection) => ({ success: true, connection }))
     .unwrapOr({ success: false, connection: null });
 }
 
 export const listGitHubInstallations = cache(_listGitHubInstallations);
-async function _listGitHubInstallations(userId: string) {
+async function _listGitHubInstallations() {
+  const session = await auth();
+
+  if (!session) {
+    return { success: false, installations: [] };
+  }
+
   return container.accountService.listGitHubInstallations
-    .bind(container.accountService)({ userId })
+    .bind(container.accountService)({ userId: session.user.id })
     .map((installations) => ({ success: true, installations }))
     .unwrapOr({ success: false, installations: [] });
 }
