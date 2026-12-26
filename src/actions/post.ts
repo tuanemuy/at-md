@@ -1,6 +1,8 @@
 "use server";
 
 import { auth } from "@/actions/account";
+import { logger } from "@/lib/logger";
+import { errAsync, okAsync } from "neverthrow";
 import { revalidatePath } from "next/cache";
 import { cache } from "react";
 import { container } from "./container";
@@ -33,14 +35,23 @@ export async function postNote(bookId: string, notePath: string, text: string) {
     return null;
   }
 
-  return container.postService.postNote
-    .bind(container.postService)({
-      userId: session.user.id,
-      bookId,
-      notePath,
-      did: session.user.did,
-      text,
-    })
+  return container.noteService.getBook
+    .bind(container.noteService)({ bookId })
+    .andThen((book) =>
+      book.userId === session.user.id
+        ? okAsync(book)
+        : errAsync(new Error("Not the owner of the book")),
+    )
+    .orTee((error) => logger.error("Failed to post note", error))
+    .andThen(() =>
+      container.postService.postNote.bind(container.postService)({
+        userId: session.user.id,
+        bookId,
+        notePath,
+        did: session.user.did,
+        text,
+      }),
+    )
     .andTee(() => revalidatePath(`/[handle]/[owner]/[repo]/${notePath}`))
     .unwrapOr(null);
 }
