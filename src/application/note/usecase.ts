@@ -87,6 +87,8 @@ export interface NoteUsecase {
 
   /**
    * ノートを同期する
+   *
+   * 他のユーザーのブックを指定するとエラーになる
    */
   syncNotes: (input: {
     userId: string;
@@ -125,8 +127,11 @@ export interface NoteUsecase {
 
   /**
    * ノートを削除する
+   *
+   * 他のユーザーのノートを指定するとエラーになり、すでにないノートを指定すると成功する
    */
   deleteNote: (input: {
+    userId: string;
     noteId: string;
   }) => ResultAsync<void, ApplicationServiceError>;
 
