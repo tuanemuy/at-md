@@ -3,16 +3,17 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { HonoEnv } from "../app";
 import { handleError, handleZodError } from "../error";
+import { githubWebhook } from "../middleware/github-webhook";
 import { githubWebhookRequestSchema } from "../schema/book";
 
 export const bookRoutes = new Hono<HonoEnv>().post(
   "/github/webhook",
+  githubWebhook,
   zValidator("json", githubWebhookRequestSchema, handleZodError),
   zValidator(
     "header",
     z.object({
       "X-GitHub-Event": z.literal("push"),
-      "X-Hub-Signature-256": z.string().nonempty(),
     }),
     handleZodError,
   ),
