@@ -8,7 +8,7 @@ import {
   ExternalServiceErrorCode,
 } from "@/domain/types/error";
 import type { PaginationParams } from "@/domain/types/pagination";
-import { ResultAsync, err, ok } from "neverthrow";
+import { ResultAsync, err, ok, okAsync } from "neverthrow";
 import { App, Octokit } from "octokit";
 
 export class DefaultGitHubContentProvider implements GitHubContentProvider {
@@ -297,8 +297,27 @@ export class DefaultGitHubContentProvider implements GitHubContentProvider {
       );
   }
 
-  validateWebhook(secret: string) {
-    return secret === this.webhookSecret;
+  validateWebhook(payload: string, signature: string) {
+    // GitHubは空の本文を送らない。verifyは空の本文に例外を投げるので、設定の誤りと区別できなくなる
+    if (!payload) {
+      return okAsync(false);
+    }
+
+    return ResultAsync.fromThrowable(
+      async () =>
+        new App({
+          appId: this.appId,
+          privateKey: this.privateKey,
+          webhooks: { secret: this.webhookSecret },
+        }).webhooks.verify(payload, signature),
+      (error) =>
+        new ExternalServiceError(
+          "GitHub",
+          ExternalServiceErrorCode.UNEXPECTED_ERROR,
+          "Failed to validate webhook",
+          error,
+        ),
+    )();
   }
 
   deleteWebhook(
