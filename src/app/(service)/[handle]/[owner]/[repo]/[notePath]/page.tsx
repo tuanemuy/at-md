@@ -13,7 +13,7 @@ import { Article } from "@/components/domain/note/Article";
 import { BackToBook } from "@/components/domain/note/BackToBook";
 import { DeleteNote } from "@/components/domain/note/DeleteNote";
 import { Highlight } from "@/components/domain/note/Highlight";
-import { OGCard } from "@/components/domain/note/OGCard";
+import { LinkPreviews } from "@/components/domain/note/LinkPreviews";
 import {
   Engagement,
   EngagementSkeleton,
@@ -148,7 +148,9 @@ export default async function Page({ params }: Props) {
         <article className="py-(--spacing-layout-md)">
           <Article text={body} />
           <Highlight />
-          <OGCard />
+          <Suspense>
+            <LinkPreviews html={body} />
+          </Suspense>
         </article>
       </div>
     </main>

@@ -1,67 +1,49 @@
 "use client";
 
-import { getOG } from "@/lib/open-graph";
+import type { OpenGraph } from "@/lib/open-graph";
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 
-export function OGCard() {
+type OGCardProps = {
+  previews: Map<string, OpenGraph>;
+};
+
+export function OGCard({ previews }: OGCardProps) {
   useEffect(() => {
-    (async () => {
-      const links = document.querySelectorAll("article a");
-      for (const link of links) {
-        const siblings = link.parentElement?.children;
-        if (!siblings || siblings.length > 1) {
-          continue;
-        }
-
-        const regex = /^\s*<a\s[^>]*href=(["'])(.*?)\1[^>]*>.*?<\/a>\s*$/;
-        if (!regex.test(link.parentElement.innerHTML)) {
-          continue;
-        }
-
-        const url = link.getAttribute("href");
-        if (!url) {
-          continue;
-        }
-
-        let og: {
-          title: string;
-          description: string;
-          imageUrl: string;
-        } | null = null;
-
-        try {
-          const result = await getOG(url);
-          og = result?.ogImage?.at(0)?.url
-            ? {
-                title: result.ogTitle || "",
-                description: result.ogDescription || "",
-                imageUrl: result.ogImage[0].url,
-              }
-            : null;
-        } catch (error) {}
-
-        if (!og) {
-          continue;
-        }
-
-        const container = document.createElement("div");
-        container.className = "atmd-opengraph-card";
-        link.parentElement?.after(container);
-        const root = createRoot(container);
-        root.render(
-          <Component
-            href={url}
-            title={og.title}
-            description={og.description}
-            imageUrl={og.imageUrl}
-          />,
-        );
+    const links = document.querySelectorAll("article a");
+    for (const link of links) {
+      const siblings = link.parentElement?.children;
+      if (!siblings || siblings.length > 1) {
+        continue;
       }
-    })();
+
+      const regex = /^\s*<a\s[^>]*href=(["'])(.*?)\1[^>]*>.*?<\/a>\s*$/;
+      if (!regex.test(link.parentElement.innerHTML)) {
+        continue;
+      }
+
+      const url = link.getAttribute("href");
+      const og = url && previews.get(url);
+      if (!og) {
+        continue;
+      }
+
+      const container = document.createElement("div");
+      container.className = "atmd-opengraph-card";
+      link.parentElement?.after(container);
+      const root = createRoot(container);
+      root.render(
+        <Component
+          href={url}
+          title={og.title}
+          description={og.description}
+          imageUrl={og.imageUrl}
+        />,
+      );
+    }
 
     return () => {
       const ogCards = document.querySelectorAll(".atmd-opengraph-card");
@@ -69,7 +51,7 @@ export function OGCard() {
         ogCard.remove();
       }
     };
-  }, []);
+  }, [previews]);
 
   return null;
 }
