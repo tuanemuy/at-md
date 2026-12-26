@@ -76,6 +76,14 @@ export interface NoteUsecase {
   }) => ResultAsync<void, ApplicationServiceError>;
 
   /**
+   * Webhookの署名を検証する
+   */
+  validateWebhook: (input: {
+    payload: string;
+    signature: string;
+  }) => ResultAsync<boolean, ApplicationServiceError>;
+
+  /**
    * GitHubのPushからノートを作成する
    */
   pushNotes: (input: {
