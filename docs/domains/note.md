@@ -120,7 +120,7 @@
 - 入力: [PushNotesInput](../domain-types/note.md#GitHubのPushからノートを作成する)
   - userId, owner, repo, installationId, commits
 - 出力: Result<Note[], NoteError>
-- 処理: GitHubのコミット情報を基にGitHubからファイルを取得し、パースしてデータベースに保存
+- 処理: GitHubのコミット情報を基にGitHubからファイルを取得し、パースして公開のノートをデータベースに保存。消されたファイルと、公開でないファイルのノートは削除し、取得に失敗したファイルのノートは変更しない。デフォルトブランチ以外へのPushは反映しない
 
 #### ノートを同期する
 
@@ -128,7 +128,7 @@
 - 入力: [SyncNotesInput](../domain-types/note.md#ノートを同期する)
   - userId, owner, repo
 - 出力: Result<Note[], NoteError>
-- 処理: GitHubからすべてのファイルを取得し、パースしてデータベースに保存。他のユーザーのブックはエラーにする
+- 処理: GitHubからすべてのファイルを取得し、パースして公開のノートをデータベースに保存。公開でないファイルのノートは削除し、取得に失敗したファイルや、GitHubにないファイルのノートは変更しない。他のユーザーのブックはエラーにする
 
 #### ノート一覧を取得する
 

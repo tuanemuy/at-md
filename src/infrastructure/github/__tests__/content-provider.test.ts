@@ -1,6 +1,10 @@
 // @vitest-environment node
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { DefaultGitHubContentProvider } from "../content-provider";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 // GitHubのドキュメントが、検証の実装を確かめるために公開している値
 // https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries#testing-the-webhook-payload-validation
@@ -68,3 +72,26 @@ test("シークレットが空の場合に検証するとエラーになるこ�
 
   expect(result.isErr()).toBe(true);
 });
+
+test.each([
+  ["本文がある", { content: "IyBU", size: 3 }, "# T"],
+  ["空のファイル", { content: "", size: 0 }, ""],
+  ["大きすぎて本文が返らない", { content: "", size: 2_000_000 }, null],
+])(
+  "%s場合に本文を取得すると空のファイルと取得の失敗を区別すること",
+  async (_, data, expected) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ type: "file", ...data })),
+    );
+
+    const result = await createProvider(secret).getContent(
+      "made-up-token",
+      "alice",
+      "notes",
+      "a.md",
+    );
+
+    expect(result.unwrapOr(null)).toBe(expected);
+  },
+);

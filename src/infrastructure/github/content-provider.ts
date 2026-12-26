@@ -137,12 +137,7 @@ export class DefaultGitHubContentProvider implements GitHubContentProvider {
           ? err(new Error("Path is a directory, not a file"))
           : ok(data),
       )
-      .andThen((data) =>
-        !("content" in data) || !data.content
-          ? err(new Error("Content not found in response"))
-          : ok(data.content),
-      )
-      .map((content) => Buffer.from(content, "base64").toString())
+      .andThen(decodeContent)
       .mapErr(
         (error) =>
           new ExternalServiceError(
@@ -187,12 +182,7 @@ export class DefaultGitHubContentProvider implements GitHubContentProvider {
           ? err(new Error("Path is a directory, not a file"))
           : ok(data),
       )
-      .andThen((data) =>
-        !("content" in data) || !data.content
-          ? err(new Error("Content not found in response"))
-          : ok(data.content),
-      )
-      .map((content) => Buffer.from(content, "base64").toString())
+      .andThen(decodeContent)
       .mapErr(
         (error) =>
           new ExternalServiceError(
@@ -351,6 +341,13 @@ export class DefaultGitHubContentProvider implements GitHubContentProvider {
           ),
       );
   }
+}
+
+function decodeContent(data: { content?: string; size: number }) {
+  // 大きすぎるファイルでは、sizeが0でなくcontentが空になる
+  return data.content || data.size === 0
+    ? ok(Buffer.from(data.content ?? "", "base64").toString())
+    : err(new Error("Content not found in response"));
 }
 
 function getSortForListRepositories(name?: string) {

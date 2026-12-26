@@ -44,3 +44,10 @@ export const noteSchema = z.object({
 export type Note = z.infer<typeof noteSchema>;
 
 export const separator = "--";
+
+/**
+ * リポジトリ内のファイルのパスを、ノートのパスに変換する
+ */
+export function toNotePath(filePath: string) {
+  return filePath.replace("/", separator);
+}

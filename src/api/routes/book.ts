@@ -18,11 +18,18 @@ export const bookRoutes = new Hono<HonoEnv>().post(
     handleZodError,
   ),
   async (c) => {
+    const { ref, repository, installation, commits } = c.req.valid("json");
+
+    // ノートはデフォルトブランチの内容を表すので、ほかのブランチでの削除は反映しない
+    if (ref !== `refs/heads/${repository.default_branch}`) {
+      return c.json({ synced: 0, added: [] });
+    }
+
     const result = await c.var.container.noteService.pushNotes({
-      owner: c.req.valid("json").repository.owner.login,
-      repo: c.req.valid("json").repository.name,
-      installationId: c.req.valid("json").installation.id,
-      commits: c.req.valid("json").commits,
+      owner: repository.owner.login,
+      repo: repository.name,
+      installationId: installation.id,
+      commits,
     });
 
     if (result.isErr()) {
