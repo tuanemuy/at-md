@@ -60,6 +60,7 @@
 - `getContent(accessToken: string, owner: string, repo: string, path: string): Promise<Result<string, ExternalServiceError>>`
 - `listPaths(accessToken: string, owner: string, repo: string): Promise<Result<string[], ExternalServiceError>>`
 - `setupWebhook(accessToken: string, owner: string, repo: string): Promise<Result<number, ExternalServiceError>>`
+- `validateWebhook(payload: string, signature: string): Promise<Result<boolean, ExternalServiceError>>`
 
 ## アプリケーション層
 
@@ -104,6 +105,14 @@
   - userId, bookId
 - 出力: Result<void, NoteError>
 - 処理: ブック情報を削除
+
+#### Webhookの署名を検証する
+
+- 実装: [ValidateWebhookUseCase](../domain-types/note.md#Webhookの署名を検証する)
+- 入力: [ValidateWebhookInput](../domain-types/note.md#Webhookの署名を検証する)
+  - payload, signature
+- 出力: Result<boolean, NoteError>
+- 処理: 本文の署名をWebhookのシークレットで検証する。一致しない通知は、ノートを変更せずに拒否する
 
 #### GitHubのPushからノートを作成する
 

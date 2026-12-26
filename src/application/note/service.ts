@@ -252,6 +252,24 @@ export class NoteService implements NoteUsecase {
       .orTee((error) => logger.error("Failed to delete book", error));
   }
 
+  public validateWebhook(input: {
+    payload: string;
+    signature: string;
+  }) {
+    return this.githubContentProvider
+      .validateWebhook(input.payload, input.signature)
+      .mapErr(
+        (error) =>
+          new ApplicationServiceError(
+            "ValidateWebhook",
+            ApplicationServiceErrorCode.NOTE_CONTEXT_ERROR,
+            "Failed to validate webhook",
+            error,
+          ),
+      )
+      .orTee((error) => logger.error("Failed to validate webhook", error));
+  }
+
   public pushNotes(input: {
     owner: string;
     repo: string;

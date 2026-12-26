@@ -125,6 +125,7 @@ export interface GitHubContentProvider {
   getContent(accessToken: string, owner: string, repo: string, path: string): Promise<Result<string, ExternalServiceError>>;
   listPaths(accessToken: string, owner: string, repo: string): Promise<Result<string[], ExternalServiceError>>;
   setupWebhook(accessToken: string, owner: string, repo: string): Promise<Result<number, ExternalServiceError>>;
+  validateWebhook(payload: string, signature: string): Promise<Result<boolean, ExternalServiceError>>;
 }
 ```
 
@@ -217,6 +218,19 @@ export interface DeleteBookInput {
 
 export interface DeleteBookUseCase {
   execute(input: DeleteBookInput): Promise<Result<void, NoteError>>;
+}
+```
+
+#### Webhookの署名を検証する
+
+```typescript
+export interface ValidateWebhookInput {
+  payload: string;
+  signature: string;
+}
+
+export interface ValidateWebhookUseCase {
+  execute(input: ValidateWebhookInput): Promise<Result<boolean, NoteError>>;
 }
 ```
 

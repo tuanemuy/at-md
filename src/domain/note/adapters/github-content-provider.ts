@@ -79,5 +79,14 @@ export interface GitHubContentProvider {
     webhookId: number,
   ): ResultAsync<void, ExternalServiceError>;
 
-  validateWebhook(secret: string): boolean;
+  /**
+   * Webhookの署名が、受け取った本文に対してGitHubが付けたものかを検証する
+   *
+   * @param payload 受け取ったままの本文。パースして文字列に戻すと署名が一致しなくなる
+   * @param signature `X-Hub-Signature-256` ヘッダーの値
+   */
+  validateWebhook(
+    payload: string,
+    signature: string,
+  ): ResultAsync<boolean, ExternalServiceError>;
 }
