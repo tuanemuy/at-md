@@ -16,7 +16,12 @@ afterEach(() => {
 
 const secret = "webhook-secret";
 const push = {
-  repository: { owner: { login: "alice" }, name: "notes" },
+  ref: "refs/heads/main",
+  repository: {
+    owner: { login: "alice" },
+    name: "notes",
+    default_branch: "main",
+  },
   installation: { id: 1 },
   commits: [
     {
@@ -90,6 +95,23 @@ test("正しい署名の場合にpushを受け取るとノートに反映する�
     commits: push.commits,
   });
 });
+
+test.each([
+  ["ほかのブランチ", "refs/heads/draft"],
+  ["タグ", "refs/tags/main"],
+])(
+  "%sの場合にpushを受け取ると200を返しノートに反映しないこと",
+  async (_, ref) => {
+    const { post, pushNotes } = setup();
+    const body = JSON.stringify({ ...push, ref });
+
+    const response = await post(body, { "X-Hub-Signature-256": sign(body) });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ synced: 0, added: [] });
+    expect(pushNotes).not.toHaveBeenCalled();
+  },
+);
 
 const body = JSON.stringify(push);
 

@@ -2,7 +2,7 @@ import type { GitHubConnectionRepository } from "@/domain/account/repositories/g
 import type { GitHubContentProvider } from "@/domain/note/adapters/github-content-provider";
 import type { GitHubCommit } from "@/domain/note/dtos";
 import type { Book } from "@/domain/note/models/book";
-import { type Note, separator } from "@/domain/note/models/note";
+import { type Note, toNotePath } from "@/domain/note/models/note";
 import { NoteScope } from "@/domain/note/models/note";
 import { SyncStatusCode } from "@/domain/note/models/sync-status";
 import type { BookRepository } from "@/domain/note/repositories/book-repository";
@@ -286,6 +286,9 @@ export class NoteService implements NoteUsecase {
             let synced = 0;
             const added: Note[] = [];
             for (const commit of input.commits) {
+              // 改名の前後でノートのパスが同じになることがあるので、保存より先に削除する
+              await this.deleteNotes(book, commit.removed);
+
               const modifiedNotes = await this.createNotes(
                 book,
                 commit.modified,
@@ -300,16 +303,6 @@ export class NoteService implements NoteUsecase {
                 owner: input.owner,
                 repo: input.repo,
               });
-
-              await this.noteRepository
-                .deleteByPath(
-                  book.id,
-                  commit.removed.filter(
-                    (filePath) =>
-                      filePath.endsWith(".md") && filePath !== "README.md",
-                  ),
-                )
-                .unwrapOr(null);
 
               synced += modifiedNotes.length;
               synced += addedNotes.length;
@@ -696,7 +689,7 @@ export class NoteService implements NoteUsecase {
   ) {
     const created: Note[] = [];
     for (const path of paths) {
-      if (path.endsWith(".md") && path !== "README.md") {
+      if (isNoteFile(path)) {
         const contentResult = (
           await this.getContent(
             installation.owner,
@@ -713,6 +706,7 @@ export class NoteService implements NoteUsecase {
         const { title, body, tags, scope } = contentResult.value;
 
         if (scope !== NoteScope.PUBLIC) {
+          await this.deleteNotes(book, [path]);
           continue;
         }
 
@@ -720,7 +714,7 @@ export class NoteService implements NoteUsecase {
           .createOrUpdate({
             userId: book.userId,
             bookId: book.id,
-            path: path.replace("/", separator),
+            path: toNotePath(path),
             title: title || path.split("/").slice(-1)[0].replace(/\.md$/, ""),
             body,
             scope,
@@ -740,4 +734,19 @@ export class NoteService implements NoteUsecase {
     }
     return created;
   }
+
+  private async deleteNotes(book: Book, paths: string[]) {
+    const notePaths = paths.filter(isNoteFile).map(toNotePath);
+    if (notePaths.length === 0) {
+      return;
+    }
+
+    await this.noteRepository
+      .deleteByPath(book.id, notePaths)
+      .orTee((error) => logger.error("Failed to delete notes", error));
+  }
+}
+
+function isNoteFile(path: string) {
+  return path.endsWith(".md") && path !== "README.md";
 }
